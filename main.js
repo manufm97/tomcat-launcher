@@ -48,6 +48,7 @@ let appRunning = false;
 let startedProject = null;
 let modalTail = null;
 let testProc = null;
+let cleanProc = null;
 let RESOURCES_PATH = null;
 const SHORTCUTS = {
     "ctrl+r": "start",
@@ -56,6 +57,7 @@ const SHORTCUTS = {
     "ctrl+l": "open-url",
     "ctrl+t": "tests",
     "ctrl+k": "clear",
+    "ctrl+b": "clean-package",
     "ctrl+shift+l": "logs",
     "ctrl+shift+c": "config",
     "ctrl+shift+v": "vscode",
@@ -272,18 +274,21 @@ function killRunningTree() {
     }
 }
 function stopProject(name) {
-    sendStatus("Deteniendo " + name + "...");
-    sendConsole("\n=== Deteniendo " + name + " (" + new Date().toLocaleString() + ") ===\n");
+    const target = startedProject || name;
+    if (!target)
+        return;
+    sendStatus("Deteniendo " + target + "...");
+    sendConsole("\n=== Deteniendo " + target + " (" + new Date().toLocaleString() + ") ===\n");
     killRunningTree();
     setAppRunning(false);
-    const ps = (0, child_process_1.spawn)("powershell.exe", ["-ExecutionPolicy", "Bypass", "-File", path.join(SCRIPT_DIR, "scripts", "stop-app.ps1"), name], { windowsHide: false });
+    const ps = (0, child_process_1.spawn)("powershell.exe", ["-ExecutionPolicy", "Bypass", "-File", path.join(SCRIPT_DIR, "scripts", "stop-app.ps1"), target], { windowsHide: false });
     ps.stdout.on("data", (d) => sendConsole(stripAnsi(d.toString())));
     ps.stderr.on("data", (d) => sendConsole(stripAnsi(d.toString())));
     ps.on("close", () => {
-        sendStatus(name + " detenido.");
+        sendStatus(target + " detenido.");
         stopTail();
         setAppRunning(false);
-        if (startedProject === name)
+        if (startedProject === target)
             startedProject = null;
     });
 }
@@ -656,7 +661,7 @@ function openProjectInVsCode(name) {
 }
 function openDirInVsCode(dir) {
     const uri = "vscode://file/" + dir.replace(/\\/g, "/");
-    (0, child_process_1.exec)('code --new-window "' + dir.replace(/"/g, "") + '"', { windowsHide: true }, (err) => {
+    (0, child_process_1.exec)('code "' + dir.replace(/"/g, "") + '"', { windowsHide: true }, (err) => {
         if (err) {
             try {
                 electron_1.shell.openExternal(uri);
@@ -1214,6 +1219,33 @@ electron_1.ipcMain.on("stop-tests", () => {
         sendConsole("\n=== Ejecución de tests detenida por el usuario ===\n");
         sendTestProgress({ type: "done" });
     }
+});
+electron_1.ipcMain.handle("clean-package", (event, name) => {
+    const env = parseEnv(name);
+    const projectDir = env.PROJECT_DIR;
+    if (!projectDir || !fs.existsSync(projectDir))
+        return { ok: false, error: "Proyecto no encontrado" };
+    if (isRunning)
+        return { ok: false, error: "Detén la aplicación antes de limpiar." };
+    if (testProc || cleanProc)
+        return { ok: false, error: "Ya hay un proceso de Maven en curso." };
+    return new Promise((resolve) => {
+        sendConsole(`\n=== mvn -o clean package (${name}) ===\n`);
+        const ps = (0, child_process_1.spawn)("powershell.exe", ["-ExecutionPolicy", "Bypass", "-Command", "& mvn -o clean package"], { windowsHide: false, cwd: projectDir });
+        cleanProc = ps;
+        ps.stdout.on("data", (d) => sendConsole(stripAnsi(d.toString())));
+        ps.stderr.on("data", (d) => sendConsole(stripAnsi(d.toString())));
+        ps.on("close", (code) => {
+            cleanProc = null;
+            sendConsole(`\n=== mvn -o clean package finalizado (código ${code}) ===\n`);
+            resolve(code === 0 ? { ok: true } : { ok: false, error: "mvn clean package terminó con código " + code });
+        });
+        ps.on("error", (err) => {
+            cleanProc = null;
+            sendConsole("ERROR al ejecutar mvn clean package: " + err.message + "\n");
+            resolve({ ok: false, error: err.message });
+        });
+    });
 });
 electron_1.ipcMain.handle("browse-path", async (event, currentPath) => {
     const defaultPath = currentPath || RESOURCES_PATH || "";

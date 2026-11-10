@@ -12,6 +12,22 @@ stopBtn.addEventListener("click", () => {
     }
 });
 clearBtn.addEventListener("click", () => window.api.clear());
+cleanBtn.addEventListener("click", async () => {
+    const name = select.value;
+    if (!name || cleanBtn.disabled)
+        return;
+    cleanBtn.disabled = true;
+    startBtn.disabled = true;
+    debugBtn.disabled = true;
+    try {
+        const res = await window.api.cleanPackage(name);
+        if (!res.ok && res.error)
+            statusEl.textContent = res.error;
+    }
+    finally {
+        applyRunning(isRunning);
+    }
+});
 debugBtn.addEventListener("click", () => {
     const name = select.value;
     if (name && !debugBtn.disabled) {

@@ -144,6 +144,8 @@ header button, header a, header select { -webkit-app-region: no-drag; }
 #clearBtn:hover:not(:disabled) { background: var(--surface1); color: #cdd6f4; box-shadow: var(--shadow-2); filter: brightness(1.1); }
 #testsBtn { background: var(--teal); color: #1e1e2e; box-shadow: var(--shadow-1); }
 #testsBtn:hover:not(:disabled) { background: var(--teal); color: #1e1e2e; box-shadow: var(--shadow-2); filter: brightness(1.07); }
+#cleanBtn { background: #74c7ec; color: #1e1e2e; box-shadow: var(--shadow-1); }
+#cleanBtn:hover:not(:disabled) { background: #74c7ec; color: #1e1e2e; box-shadow: var(--shadow-2); filter: brightness(1.07); }
 
 .chip {
   position: relative; overflow: hidden;

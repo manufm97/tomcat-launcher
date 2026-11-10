@@ -15,6 +15,7 @@ async function updateLink() {
         testsBtn.disabled = true;
         debugBtn.disabled = true;
         startBtn.disabled = true;
+        cleanBtn.disabled = true;
         return;
     }
     const info = await window.api.getAppUrl(name);
@@ -65,6 +66,7 @@ function applyRunning(state) {
     const hasProject = !!(select.value && !select.disabled);
     startBtn.disabled = isRunning || !hasProject;
     debugBtn.disabled = isRunning || !hasProject;
+    cleanBtn.disabled = isRunning || !hasProject;
     stopBtn.disabled = !isRunning;
     document.body.classList.toggle("is-running", isRunning);
 }
@@ -76,6 +78,7 @@ async function refresh() {
         opt.textContent = "(sin proyectos con .env)";
         select.appendChild(opt);
         startBtn.disabled = true;
+        cleanBtn.disabled = true;
         return;
     }
     for (const p of projects) {

@@ -23,6 +23,7 @@ interface Api {
   discoverTests(name: string): Promise<{ tests: TestNode[]; testDir: string }>;
   runTests(payload: { name: string; ids: string[]; all?: boolean }): Promise<{ ok: boolean; error?: string }>;
   stopTests(): void;
+  cleanPackage(name: string): Promise<{ ok: boolean; error?: string }>;
   setTestDir(payload: { name: string; dir: string }): Promise<void>;
   onTestProgress(cb: (payload: any) => void): void;
   start(name: string): void;

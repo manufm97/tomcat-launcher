@@ -4,6 +4,7 @@
 const select       = document.getElementById("projectSelect") as HTMLSelectElement;
 const startBtn     = document.getElementById("startBtn") as HTMLButtonElement;
 const stopBtn      = document.getElementById("stopBtn") as HTMLButtonElement;
+const cleanBtn     = document.getElementById("cleanBtn") as HTMLButtonElement;
 const clearBtn     = document.getElementById("clearBtn") as HTMLButtonElement;
 const statusEl     = document.getElementById("status") as HTMLSpanElement;
 const consoleEl    = document.getElementById("console") as HTMLDivElement;

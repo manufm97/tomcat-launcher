@@ -22,6 +22,7 @@ const shortcutActions = {
     "open-url": () => clickBtn(appBtn),
     tests: () => clickBtn(testsBtn),
     clear: () => clickBtn(clearBtn),
+    "clean-package": () => clickBtn(cleanBtn),
     logs: () => clickBtn(logsBtn),
     config: () => clickBtn(cfgBtn),
     vscode: () => clickBtn(vscodeBtn),

@@ -1,6 +1,7 @@
 const select = document.getElementById("projectSelect");
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
+const cleanBtn = document.getElementById("cleanBtn");
 const clearBtn = document.getElementById("clearBtn");
 const statusEl = document.getElementById("status");
 const consoleEl = document.getElementById("console");

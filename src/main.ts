@@ -17,6 +17,7 @@ let appRunning = false;   // la app (Tomcat) esta activa -> bloquear Iniciar
 let startedProject: string | null = null; // proyecto que arranco esta app (para pararlo al cerrar)
 let modalTail: NodeJS.Timeout | null = null;     // tail del modal de logs
 let testProc: ReturnType<typeof spawn> | null = null; // proceso actual de tests
+let cleanProc: ReturnType<typeof spawn> | null = null; // proceso actual de mvn clean package
 let RESOURCES_PATH: string | null = null; // ruta base de proyectos elegida (persistente)
 
 const SHORTCUTS: Record<string, string> = {
@@ -26,6 +27,7 @@ const SHORTCUTS: Record<string, string> = {
   "ctrl+l": "open-url",
   "ctrl+t": "tests",
   "ctrl+k": "clear",
+  "ctrl+b": "clean-package",
   "ctrl+shift+l": "logs",
   "ctrl+shift+c": "config",
   "ctrl+shift+v": "vscode",
@@ -263,23 +265,28 @@ function killRunningTree(): void {
 }
 
 function stopProject(name: string): void {
-  sendStatus("Deteniendo " + name + "...");
-  sendConsole("\n=== Deteniendo " + name + " (" + new Date().toLocaleString() + ") ===\n");
+  // Paramos siempre el proyecto que realmente se arranco (startedProject), no
+  // el que este seleccionado en el desplegable: si el usuario cambia de
+  // proyecto antes de parar, hay que detener el que esta en ejecucion.
+  const target = startedProject || name;
+  if (!target) return;
+  sendStatus("Deteniendo " + target + "...");
+  sendConsole("\n=== Deteniendo " + target + " (" + new Date().toLocaleString() + ") ===\n");
   // Si el arranque (p.ej. Maven) sigue en curso, lo abortamos primero.
   killRunningTree();
   setAppRunning(false);
   const ps = spawn(
     "powershell.exe",
-      ["-ExecutionPolicy", "Bypass", "-File", path.join(SCRIPT_DIR, "scripts", "stop-app.ps1"), name],
+      ["-ExecutionPolicy", "Bypass", "-File", path.join(SCRIPT_DIR, "scripts", "stop-app.ps1"), target],
     { windowsHide: false }
   );
   ps.stdout.on("data", (d) => sendConsole(stripAnsi(d.toString())));
   ps.stderr.on("data", (d) => sendConsole(stripAnsi(d.toString())));
   ps.on("close", () => {
-    sendStatus(name + " detenido.");
+    sendStatus(target + " detenido.");
     stopTail();
     setAppRunning(false);
-    if (startedProject === name) startedProject = null;
+    if (startedProject === target) startedProject = null;
   });
 }
 
@@ -688,8 +695,9 @@ ipcMain.on("open-vscode", (event, name: string) => openProjectInVsCode(name));
 
 // Abre en VS Code las carpetas del proyecto: backend (PROJECT_DIR) y, si
 // existe, frontend (PROJECT_DIR_FRONTEND). Cada carpeta se abre en su
-// propia ventana (code --new-window); si el CLI no esta disponible se
-// recurre al protocolo vscode://file/.
+// propia ventana; si la carpeta ya esta abierta, VS Code reutiliza esa
+// ventana (evita acumular ventanas y language servers de Java). Si el CLI
+// no esta disponible se recurre al protocolo vscode://file/.
 function openProjectInVsCode(name: string): void {
   const env = parseEnv(name);
   const dirs: string[] = [];
@@ -701,7 +709,7 @@ function openProjectInVsCode(name: string): void {
 
 function openDirInVsCode(dir: string): void {
   const uri = "vscode://file/" + dir.replace(/\\/g, "/");
-  exec('code --new-window "' + dir.replace(/"/g, "") + '"', { windowsHide: true }, (err) => {
+  exec('code "' + dir.replace(/"/g, "") + '"', { windowsHide: true }, (err) => {
     if (err) {
       try { shell.openExternal(uri); } catch (e) {}
     }
@@ -1267,6 +1275,41 @@ ipcMain.on("stop-tests", () => {
     sendConsole("\n=== Ejecución de tests detenida por el usuario ===\n");
     sendTestProgress({ type: "done" });
   }
+});
+
+// Limpieza y empaquetado (mvn -o clean package) en la carpeta del proyecto.
+// No se permite mientras la app esta arrancada (Tomcat usa target/) ni con tests en curso.
+ipcMain.handle("clean-package", (event, name: string) => {
+  const env = parseEnv(name);
+  const projectDir = env.PROJECT_DIR;
+  if (!projectDir || !fs.existsSync(projectDir)) return { ok: false, error: "Proyecto no encontrado" };
+  if (isRunning) return { ok: false, error: "Detén la aplicación antes de limpiar." };
+  if (testProc || cleanProc) return { ok: false, error: "Ya hay un proceso de Maven en curso." };
+
+  return new Promise<{ ok: boolean; error?: string }>((resolve) => {
+    sendConsole(`\n=== mvn -o clean package (${name}) ===\n`);
+    const ps = spawn(
+      "powershell.exe",
+      ["-ExecutionPolicy", "Bypass", "-Command", "& mvn -o clean package"],
+      { windowsHide: false, cwd: projectDir }
+    );
+    cleanProc = ps;
+
+    ps.stdout.on("data", (d) => sendConsole(stripAnsi(d.toString())));
+    ps.stderr.on("data", (d) => sendConsole(stripAnsi(d.toString())));
+
+    ps.on("close", (code) => {
+      cleanProc = null;
+      sendConsole(`\n=== mvn -o clean package finalizado (código ${code}) ===\n`);
+      resolve(code === 0 ? { ok: true } : { ok: false, error: "mvn clean package terminó con código " + code });
+    });
+
+    ps.on("error", (err) => {
+      cleanProc = null;
+      sendConsole("ERROR al ejecutar mvn clean package: " + err.message + "\n");
+      resolve({ ok: false, error: err.message });
+    });
+  });
 });
 
 // Explorador de archivos/carpetas para el editor de .env.

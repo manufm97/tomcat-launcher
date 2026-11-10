@@ -232,23 +232,27 @@ if ($env:SKIP_BUILD -ieq "true") {
         Write-Host "  Maven: $mvnExe"
         Write-Host "  Directorio: $($env:PROJECT_DIR)"
 
-        # --- Fase 1: Validar compilacion (mvn compile) ---
-        Write-Host "Validando compilacion..." -ForegroundColor Cyan
-        if ($useWrapper) {
-            & cmd.exe /c "cd /d `"$($env:PROJECT_DIR)`" && `"$mvnExe`" compile -q"
+        # --- Fase 1: Validar compilacion (mvn compile), salvo SKIP_COMPILE_CHECK=true ---
+        if ($env:SKIP_COMPILE_CHECK -ieq "true") {
+            Write-Host "SKIP_COMPILE_CHECK=true: se omite la validacion previa (mvn compile)"
         } else {
-            Push-Location $env:PROJECT_DIR
-            try {
-                & $mvnExe compile -q
-            } finally {
-                Pop-Location
+            Write-Host "Validando compilacion..." -ForegroundColor Cyan
+            if ($useWrapper) {
+                & cmd.exe /c "cd /d `"$($env:PROJECT_DIR)`" && `"$mvnExe`" compile -q"
+            } else {
+                Push-Location $env:PROJECT_DIR
+                try {
+                    & $mvnExe compile -q
+                } finally {
+                    Pop-Location
+                }
             }
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "ERROR: Fallo la compilacion. Revisa el codigo fuente." -ForegroundColor Red
+                exit 1
+            }
+            Write-Host "Compilacion validada OK" -ForegroundColor Green
         }
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "ERROR: Fallo la compilacion. Revisa el codigo fuente." -ForegroundColor Red
-            exit 1
-        }
-        Write-Host "Compilacion validada OK" -ForegroundColor Green
 
         # --- Fase 2: Build completo (mvn install -DskipTests) ---
         if ($useWrapper) {

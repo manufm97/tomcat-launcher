@@ -34,6 +34,7 @@ electron_1.contextBridge.exposeInMainWorld("api", {
     discoverTests: (name) => electron_1.ipcRenderer.invoke("discover-tests", name),
     runTests: (payload) => electron_1.ipcRenderer.invoke("run-tests", payload),
     stopTests: () => electron_1.ipcRenderer.send("stop-tests"),
+    cleanPackage: (name) => electron_1.ipcRenderer.invoke("clean-package", name),
     setTestDir: (payload) => electron_1.ipcRenderer.invoke("set-test-dir", payload),
     onTestProgress: (cb) => electron_1.ipcRenderer.on("test-progress", (_e, text) => {
         try {

@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("api", {
   discoverTests: (name: string) => ipcRenderer.invoke("discover-tests", name),
   runTests: (payload: { name: string; ids: string[]; all?: boolean }) => ipcRenderer.invoke("run-tests", payload),
   stopTests: () => ipcRenderer.send("stop-tests"),
+  cleanPackage: (name: string) => ipcRenderer.invoke("clean-package", name),
   setTestDir: (payload: { name: string; dir: string }) => ipcRenderer.invoke("set-test-dir", payload),
   onTestProgress: (cb: (payload: any) => void) => ipcRenderer.on("test-progress", (_e, text) => {
     try { cb(JSON.parse(text as string)); } catch (e) { cb({ type: "error", error: String(text) }); }
