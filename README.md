@@ -72,7 +72,7 @@ La aplicación muestra una lista de proyectos detectados en la carpeta base. Cad
 | **Abrir en navegador**    | `Ctrl+L`       | Abre la URL de la aplicación en el navegador predeterminado                                                     |
 | **Explorador de pruebas** | `Ctrl+T`       | Abre el analizador de tests JUnit/TestNG                                                                         |
 | **Limpiar consola**       | `Ctrl+K`       | Borra la consola inferior                                                                                        |
-| **Limpiar y empaquetar**  | `Ctrl+B`       | Ejecuta `mvn -o clean package` en el proyecto seleccionado                                                       |
+| **Limpiar y empaquetar**  | `Ctrl+B`       | Ejecuta `mvn clean package` en el proyecto seleccionado (con `MVN_OFFLINE=true` añade `-o`)                       |
 | **Ver logs**              | `Ctrl+Shift+L` | Abre el visor de logs de Tomcat                                                                                  |
 | **Configuración**        | `Ctrl+Shift+C` | Edita el fichero`.env` del proyecto                                                                            |
 | **Abrir en VS Code**      | `Ctrl+Shift+V` | Abre el proyecto en VS Code (backend y frontend si`PROJECT_DIR_FRONTEND` está definido)                       |
@@ -166,6 +166,7 @@ Las passwords **no** van en el `.env`. Se leen del registro mediante `*_REGVAR`:
 | `PROJECT_DIR_FRONTEND` | (ninguno)                      |
 | `EXTRA_JVM_ARGS`       | (ninguno)                      |
 | `SKIP_BUILD`           | `false`                      |
+| `MVN_OFFLINE`          | `false` (si `true`, ejecuta `mvn -o clean package` en modo offline) |
 | `SKIP_COMPILE_CHECK`   | `false` (si `true`, omite `mvn compile` previo a iniciar/depurar; `install` sigue ejecutándose) |
 | `TEST_DIR`             | (personalizado)                |
 | `DOCKER_COMPOSE_FILE`  | auto-detectado                 |

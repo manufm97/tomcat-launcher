@@ -236,6 +236,23 @@ function ensureFrontendEntry() {
         description: "Ruta del proyecto frontend (opcional)",
     });
 }
+function ensureMavenOfflineEntry() {
+    const existing = configEntries.find((e) => e.type === "kv" && e.key === "MVN_OFFLINE");
+    if (existing) {
+        if (!existing.description)
+            existing.description = "Ejecutar Maven en modo offline (-o)";
+        return;
+    }
+    configEntries.push({
+        type: "kv",
+        key: "MVN_OFFLINE",
+        value: "false",
+        kind: "bool",
+        required: false,
+        common: false,
+        description: "Ejecutar Maven en modo offline (-o)",
+    });
+}
 function renderConfigRows() {
     configRows.innerHTML = '<p class="cfg-hint">Edita las variables. Los comentarios se conservan al guardar.</p>';
     const common = [];
@@ -283,6 +300,7 @@ async function openConfigModal() {
     configEntries = info.entries || [];
     ensureDockerEntries();
     ensureFrontendEntry();
+    ensureMavenOfflineEntry();
     renderConfigRows();
     configModal.classList.remove("hidden");
 }

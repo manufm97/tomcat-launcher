@@ -613,6 +613,7 @@ const CONFIG_CATALOG: Record<string, ConfigMeta> = {
   EXTRA_JVM_ARGS: { description: "Argumentos extra para la JVM", kind: "string", required: false, common: false },
   ENCRYPT_KEY: { description: "Clave de cifrado para propiedades sensibles", kind: "string", required: false, common: false },
   SKIP_BUILD: { description: "Omitir la construcción del WAR si ya existe", kind: "bool", required: false, common: false },
+  MVN_OFFLINE: { description: "Ejecutar Maven en modo offline (-o)", kind: "bool", required: false, common: false },
   TEST_DIR: { description: "Ruta personalizada del directorio de tests", kind: "path", required: false, common: false },
   START_DOCKER: { description: "Arrancar servicios Docker", kind: "bool", required: false, common: false, group: "docker" },
   DOCKER_COMPOSE_FILE: { description: "Fichero compose a arrancar (vacío: se detecta solo)", kind: "path", required: false, common: false, group: "docker" },
@@ -1277,7 +1278,8 @@ ipcMain.on("stop-tests", () => {
   }
 });
 
-// Limpieza y empaquetado (mvn -o clean package) en la carpeta del proyecto.
+// Limpieza y empaquetado (mvn clean package) en la carpeta del proyecto.
+// El modo offline (-o) es opcional y se activa con MVN_OFFLINE=true en el .env.
 // No se permite mientras la app esta arrancada (Tomcat usa target/) ni con tests en curso.
 ipcMain.handle("clean-package", (event, name: string) => {
   const env = parseEnv(name);
@@ -1286,11 +1288,14 @@ ipcMain.handle("clean-package", (event, name: string) => {
   if (isRunning) return { ok: false, error: "Detén la aplicación antes de limpiar." };
   if (testProc || cleanProc) return { ok: false, error: "Ya hay un proceso de Maven en curso." };
 
+  const offline = /^(true|1|si|sí|y|yes|on)$/i.test((env.MVN_OFFLINE || "").trim());
+  const mvnCmd = offline ? "mvn -o clean package" : "mvn clean package";
+
   return new Promise<{ ok: boolean; error?: string }>((resolve) => {
-    sendConsole(`\n=== mvn -o clean package (${name}) ===\n`);
+    sendConsole(`\n=== ${mvnCmd} (${name}) ===\n`);
     const ps = spawn(
       "powershell.exe",
-      ["-ExecutionPolicy", "Bypass", "-Command", "& mvn -o clean package"],
+      ["-ExecutionPolicy", "Bypass", "-Command", `& ${mvnCmd}`],
       { windowsHide: false, cwd: projectDir }
     );
     cleanProc = ps;
@@ -1300,8 +1305,8 @@ ipcMain.handle("clean-package", (event, name: string) => {
 
     ps.on("close", (code) => {
       cleanProc = null;
-      sendConsole(`\n=== mvn -o clean package finalizado (código ${code}) ===\n`);
-      resolve(code === 0 ? { ok: true } : { ok: false, error: "mvn clean package terminó con código " + code });
+      sendConsole(`\n=== ${mvnCmd} finalizado (código ${code}) ===\n`);
+      resolve(code === 0 ? { ok: true } : { ok: false, error: mvnCmd + " terminó con código " + code });
     });
 
     ps.on("error", (err) => {
